@@ -1,16 +1,26 @@
-import { FC } from 'react';
+import { FC, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { useSelector } from '../../services/store';
+import { useSelector, useDispatch } from '../../services/store';
+import { fetchIngredients } from '../../services/slices/ingredientsSlice';
 import { Preloader } from '../ui/preloader';
 import { IngredientDetailsUI } from '../ui/ingredient-details';
 
 export const IngredientDetails: FC = () => {
   const { id } = useParams<{ id: string }>();
-  const ingredientData = useSelector((state) =>
-    state.ingredients.items.find((item) => item._id === id)
+  const dispatch = useDispatch();
+  const { items: ingredients, loading } = useSelector(
+    (state) => state.ingredients
   );
 
-  if (!ingredientData) {
+  useEffect(() => {
+    if (!ingredients.length) {
+      dispatch(fetchIngredients());
+    }
+  }, [dispatch, ingredients.length]);
+
+  const ingredientData = ingredients.find((item) => item._id === id);
+
+  if (loading || !ingredientData) {
     return <Preloader />;
   }
 

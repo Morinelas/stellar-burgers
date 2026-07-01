@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from '../../services/store';
 import { BurgerConstructorUI } from '@ui';
 import { createOrder, clearOrder } from '../../services/slices/orderSlice';
-import { fetchOrders } from '../../services/slices/ordersSlice';
-import { fetchFeeds } from '../../services/slices/feedSlice';
+import { clearConstructor } from '../../services/slices/constructorSlice';
 
 export const BurgerConstructor: FC = () => {
   const dispatch = useDispatch();
@@ -34,8 +33,7 @@ export const BurgerConstructor: FC = () => {
 
   const closeOrderModal = () => {
     dispatch(clearOrder());
-    dispatch(fetchOrders());
-    dispatch(fetchFeeds());
+    dispatch(clearConstructor());
   };
 
   const price = useMemo(

@@ -1,18 +1,66 @@
-import { FC, useMemo } from 'react';
+import { FC, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { useSelector } from '../../services/store';
+import { useSelector, useDispatch } from '../../services/store';
+import { fetchFeeds } from '../../services/slices/feedSlice';
+import { fetchIngredients } from '../../services/slices/ingredientsSlice';
+import {
+  fetchOrderByNumber,
+  clearCurrentOrder
+} from '../../services/slices/ordersSlice';
 import { Preloader } from '../ui/preloader';
 import { OrderInfoUI } from '../ui/order-info';
 import { TIngredient } from '@utils-types';
 
 export const OrderInfo: FC = () => {
   const { number } = useParams<{ number: string }>();
-  const orderData = useSelector((state) =>
-    state.feed.orders.find((order) => order.number === Number(number))
+  const dispatch = useDispatch();
+
+  const { orders: feedOrders, loading: feedLoading } = useSelector(
+    (state) => state.feed
   );
-  const ingredients: TIngredient[] = useSelector(
-    (state) => state.ingredients.items
+  const {
+    orders: userOrders,
+    currentOrder,
+    loading: ordersLoading
+  } = useSelector((state) => state.orders);
+  const { items: ingredients, loading: ingredientsLoading } = useSelector(
+    (state) => state.ingredients
   );
+
+  const orderNumber = Number(number);
+
+  // Ищем заказ во всех возможных местах
+  let orderData =
+    feedOrders.find((order) => order.number === orderNumber) ||
+    userOrders.find((order) => order.number === orderNumber) ||
+    currentOrder;
+
+  useEffect(() => {
+    if (!orderData) {
+      dispatch(fetchOrderByNumber(orderNumber));
+    }
+    if (!ingredients.length) {
+      dispatch(fetchIngredients());
+    }
+    if (!feedOrders.length && !userOrders.length) {
+      dispatch(fetchFeeds());
+    }
+
+    return () => {
+      dispatch(clearCurrentOrder());
+    };
+  }, [
+    dispatch,
+    orderNumber,
+    ingredients.length,
+    feedOrders.length,
+    userOrders.length
+  ]);
+
+  // Если currentOrder загрузился — используем его
+  if (!orderData && currentOrder && currentOrder.number === orderNumber) {
+    orderData = currentOrder;
+  }
 
   const orderInfo = useMemo(() => {
     if (!orderData || !ingredients.length) return null;
@@ -54,7 +102,7 @@ export const OrderInfo: FC = () => {
     };
   }, [orderData, ingredients]);
 
-  if (!orderInfo) {
+  if (feedLoading || ordersLoading || ingredientsLoading || !orderInfo) {
     return <Preloader />;
   }
 

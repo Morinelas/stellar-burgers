@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from '../../services/store';
 import { fetchFeeds } from '../../services/slices/feedSlice';
 import { Preloader } from '@ui';
 import { FeedUI } from '@ui-pages';
-import { TOrder } from '@utils-types';
 
 export const Feed: FC = () => {
   const dispatch = useDispatch();
@@ -13,7 +12,7 @@ export const Feed: FC = () => {
     dispatch(fetchFeeds());
   }, [dispatch]);
 
-  if (loading || !orders.length) {
+  if (loading) {
     return <Preloader />;
   }
 
