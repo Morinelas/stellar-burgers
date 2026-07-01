@@ -21,3 +21,7 @@
 .button:hover {
   cursor: pointer;
 }
+
+.button:active {
+  color: #f2f2f3;
+}
