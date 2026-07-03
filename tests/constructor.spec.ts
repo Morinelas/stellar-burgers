@@ -1,84 +1,25 @@
 import { test, expect } from '@playwright/test';
 
-const INGREDIENTS_MOCK = {
-  success: true,
-  data: [
-    {
-      _id: '643d69a5c3f7b9001cfa093c',
-      name: 'Краторная булка N-200i',
-      type: 'bun',
-      proteins: 80,
-      fat: 24,
-      carbohydrates: 53,
-      calories: 420,
-      price: 1255,
-      image: 'https://code.s3.yandex.net/react/code/bun-02.png',
-      image_mobile: 'https://code.s3.yandex.net/react/code/bun-02-mobile.png',
-      image_large: 'https://code.s3.yandex.net/react/code/bun-02-large.png'
-    },
-    {
-      _id: '643d69a5c3f7b9001cfa0941',
-      name: 'Биокотлета из марсианской Магнолии',
-      type: 'main',
-      proteins: 420,
-      fat: 142,
-      carbohydrates: 242,
-      calories: 4242,
-      price: 424,
-      image: 'https://code.s3.yandex.net/react/code/meat-01.png',
-      image_mobile: 'https://code.s3.yandex.net/react/code/meat-01-mobile.png',
-      image_large: 'https://code.s3.yandex.net/react/code/meat-01-large.png'
-    },
-    {
-      _id: '643d69a5c3f7b9001cfa0945',
-      name: 'Соус с шипами Антарианского плоскоходца',
-      type: 'sauce',
-      proteins: 101,
-      fat: 99,
-      carbohydrates: 100,
-      calories: 100,
-      price: 88,
-      image: 'https://code.s3.yandex.net/react/code/sauce-01.png',
-      image_mobile: 'https://code.s3.yandex.net/react/code/sauce-01-mobile.png',
-      image_large: 'https://code.s3.yandex.net/react/code/sauce-01-large.png'
-    }
-  ]
-};
-
-const USER_MOCK = {
-  success: true,
-  user: { email: 'test@test.ru', name: 'TestUser' }
-};
-
-const ORDER_MOCK = {
-  success: true,
-  name: 'Тестовый бургер',
-  order: { number: 12345 }
-};
-
 test.describe('Конструктор бургера', () => {
   test.beforeEach(async ({ page }) => {
-    // Перехватываем запросы API
-    await page.route('**/api/ingredients', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(INGREDIENTS_MOCK)
-      })
-    );
-    await page.route('**/api/auth/user', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(USER_MOCK)
-      })
-    );
+    await page.routeFromHAR('./tests/hars/ingredients.har', {
+      notFound: 'fallback'
+    });
+    await page.routeFromHAR('./tests/hars/auth.har', {
+      notFound: 'fallback'
+    });
+
+    // POST /api/orders — через page.route, так как HAR требует точного совпадения тела запроса
     await page.route('**/api/orders', (route) => {
       if (route.request().method() === 'POST') {
         return route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify(ORDER_MOCK)
+          body: JSON.stringify({
+            success: true,
+            name: 'Тестовый бургер',
+            order: { number: 12345 }
+          })
         });
       }
       return route.continue();
